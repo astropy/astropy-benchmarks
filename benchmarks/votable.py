@@ -347,16 +347,16 @@ class TimeVOTableTabledata:
     param_names = ['table']
 
     def setup_cache(self):
-        # Runs once, in a separate process. Writing these files in setup
-        # would use up most of each benchmark's time budget, leaving few
-        # timing samples.
-        for name, make_table in TABLEDATA_TABLES.items():
-            from_table(make_table()).to_xml(
-                f'{name}_tabledata.vot', tabledata_format='tabledata'
-            )
+        # Runs once, in a separate process; asv passes the return value to
+        # time_parse. Building the tables in setup would use up most of each
+        # benchmark's time budget, leaving few timing samples.
+        return {
+            name: create_votable_bytes(make_table(), 'tabledata')
+            for name, make_table in TABLEDATA_TABLES.items()
+        }
 
-    def time_parse(self, table):
-        parse(f'{table}_tabledata.vot')
+    def time_parse(self, tables, table):
+        parse(io.BytesIO(tables[table]))
 
 
 def peak_added_bytes(func, *args):
